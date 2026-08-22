@@ -1,0 +1,50 @@
+name: "AI Access Check"
+description: "Measures whether AI crawlers and answer engines can reach, read and cite a site, and fails the build when access regresses."
+author: "Crawl Census"
+
+branding:
+  icon: "eye"
+  color: "blue"
+
+inputs:
+  domain:
+    description: "Domain to audit, without a scheme or path. Example: example.com"
+    required: true
+  min-score:
+    description: "Minimum AI access score, on the 0-100 scale, required to pass. The job fails below this value."
+    required: false
+    default: "70"
+  fail-on-answer-engine-block:
+    description: "Fail when robots.txt disallows any answer-engine fetcher at the site root, regardless of score."
+    required: false
+    default: "true"
+  fail-on-edge-block:
+    description: "Fail when a request identifying as an AI user agent is refused at the edge while a browser user agent is served."
+    required: false
+    default: "true"
+  api-key:
+    description: "Crawl Census API key, sent as a bearer token. Raises the rate limit above the unauthenticated allowance."
+    required: false
+    default: ""
+  comment-on-pr:
+    description: "On pull_request events, post the result as a single comment that is updated in place. Requires env GITHUB_TOKEN and pull-requests: write."
+    required: false
+    default: "true"
+
+outputs:
+  score:
+    description: "AI access score on the 0-100 scale."
+  grade:
+    description: "Letter grade derived from the score."
+  blocks-answer:
+    description: "Number of answer-engine fetchers disallowed at the site root."
+  blocks-training:
+    description: "Number of training crawlers disallowed at the site root."
+  ua-blocked:
+    description: "true when an AI user agent was refused at the edge, false otherwise."
+  report-url:
+    description: "URL of the full public report for the domain."
+
+runs:
+  using: "node20"
+  main: "dist/index.mjs"

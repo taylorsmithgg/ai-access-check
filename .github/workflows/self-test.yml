@@ -1,0 +1,85 @@
+name: self-test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  known-good:
+    name: Audit a known-good domain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the action against stripe.com
+        id: audit
+        uses: ./
+        with:
+          domain: stripe.com
+          min-score: "60"
+          comment-on-pr: "false"
+
+      - name: Assert the outputs are populated
+        run: |
+          set -euo pipefail
+          score="${{ steps.audit.outputs.score }}"
+          grade="${{ steps.audit.outputs.grade }}"
+          report="${{ steps.audit.outputs.report-url }}"
+          ua="${{ steps.audit.outputs.ua-blocked }}"
+          echo "score=$score grade=$grade ua-blocked=$ua report=$report"
+          case "$score" in
+            ''|*[!0-9.]*) echo "::error::score output is not numeric: '$score'"; exit 1 ;;
+          esac
+          awk -v s="$score" 'BEGIN { exit (s >= 60) ? 0 : 1 }' \
+            || { echo "::error::score $score is below the 60 asserted here"; exit 1; }
+          [ -n "$grade" ] || { echo "::error::grade output is empty"; exit 1; }
+          [ "$report" = "https://crawlcensus.com/site/stripe.com" ] \
+            || { echo "::error::unexpected report-url: '$report'"; exit 1; }
+
+  threshold-failure:
+    name: Assert an impossible threshold fails the step
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run with a threshold no site can meet
+        id: audit
+        continue-on-error: true
+        uses: ./
+        with:
+          domain: stripe.com
+          min-score: "100"
+          comment-on-pr: "false"
+
+      - name: Assert the step failed and still published outputs
+        run: |
+          set -euo pipefail
+          [ "${{ steps.audit.outcome }}" = "failure" ] \
+            || { echo "::error::expected failure at min-score 100, got ${{ steps.audit.outcome }}"; exit 1; }
+          [ -n "${{ steps.audit.outputs.score }}" ] \
+            || { echo "::error::outputs were not written on the failing run"; exit 1; }
+
+  invalid-input:
+    name: Assert an invalid domain fails before any request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run with a domain that is not a hostname
+        id: audit
+        continue-on-error: true
+        uses: ./
+        with:
+          domain: "not a domain"
+          comment-on-pr: "false"
+
+      - name: Assert the step failed
+        run: |
+          [ "${{ steps.audit.outcome }}" = "failure" ] \
+            || { echo "::error::expected failure on an invalid domain"; exit 1; }
