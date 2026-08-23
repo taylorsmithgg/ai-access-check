@@ -13,7 +13,7 @@ This action measures all three on every push, prints the evidence to the job sum
 ## Minimal usage
 
 ```yaml
-- uses: crawlcensus/ai-access-check@v1
+- uses: taylorsmithgg/ai-access-check@v1
   with:
     domain: example.com
 ```
@@ -32,7 +32,7 @@ jobs:
     permissions:
       pull-requests: write   # only needed for comment-on-pr
     steps:
-      - uses: crawlcensus/ai-access-check@v1
+      - uses: taylorsmithgg/ai-access-check@v1
         id: ai
         with:
           domain: example.com
@@ -63,7 +63,7 @@ jobs:
       matrix:
         domain: [example.com, docs.example.com, blog.example.com]
     steps:
-      - uses: crawlcensus/ai-access-check@v1
+      - uses: taylorsmithgg/ai-access-check@v1
         with:
           domain: ${{ matrix.domain }}
           min-score: "75"
@@ -86,7 +86,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: crawlcensus/ai-access-check@v1
+      - uses: taylorsmithgg/ai-access-check@v1
         with:
           domain: example.com
           min-score: "0"                       # report only, never fail
