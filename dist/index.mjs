@@ -14,7 +14,10 @@ import process from "node:process";
 const API_URL = "https://crawlcensus.com/api/v1/scan";
 const REPORT_BASE = "https://crawlcensus.com/site/";
 const METHODOLOGY_URL = "https://crawlcensus.com/methodology";
-const USER_AGENT = "ai-access-check (+https://crawlcensus.com)";
+const USER_AGENT =
+  process.env.AI_ACCESS_CHECK_SELF_TEST === "true"
+    ? "ai-access-check-self-test (+https://crawlcensus.com)"
+    : "ai-access-check (+https://crawlcensus.com)";
 const COMMENT_MARKER = "<!-- ai-access-check -->";
 
 const ATTEMPTS = 3;

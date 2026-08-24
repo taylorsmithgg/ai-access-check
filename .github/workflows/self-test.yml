@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Repository smoke tests prove the package works; they are not user adoption.
+  AI_ACCESS_CHECK_SELF_TEST: "true"
+
 jobs:
   known-good:
     name: Audit a known-good domain
